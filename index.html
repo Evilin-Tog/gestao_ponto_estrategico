@@ -1,0 +1,832 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Painel Web Matriz - PierServ</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        /* ================= VARIÁVEIS DE DESIGN MODERNO ================= */
+        :root {
+            --primary: #0b1120;
+            --accent: #2563eb;
+            --accent-hover: #1d4ed8;
+            --bg-color: #f8fafc;
+            --surface: #ffffff;
+            --text-main: #0f172a;
+            --text-muted: #64748b;
+            --border: #e2e8f0;
+            --success: #10b981;
+            --danger: #ef4444;
+            --warning: #f59e0b;
+            --radius: 12px;
+            --shadow-sm: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
+            --shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.05), 0 2px 4px -1px rgba(0, 0, 0, 0.03);
+            --shadow-lg: 0 10px 15px -3px rgba(0, 0, 0, 0.05);
+        }
+
+        body { font-family: 'Inter', sans-serif; background-color: var(--bg-color); margin: 0; padding: 0; color: var(--text-main); display: flex; height: 100vh; overflow: hidden; font-size: 14px; }
+
+        /* ================= SIDEBAR ================= */
+        .sidebar { width: 260px; background-color: var(--primary); color: #fff; display: flex; flex-direction: column; z-index: 10; box-shadow: 4px 0 10px rgba(0,0,0,0.05); }
+        .sidebar-header { padding: 24px; font-size: 20px; font-weight: 700; display: flex; align-items: center; gap: 12px; border-bottom: 1px solid rgba(255,255,255,0.05); }
+        .sidebar-menu { list-style: none; padding: 20px 0; margin: 0; flex: 1; overflow-y: auto; }
+        .sidebar-item { padding: 12px 20px; margin: 4px 16px; border-radius: 8px; cursor: pointer; font-size: 14px; font-weight: 500; display: flex; align-items: center; gap: 12px; color: #94a3b8; transition: 0.2s; }
+        .sidebar-item:hover { background-color: rgba(255,255,255,0.05); color: #fff; }
+        .sidebar-item.active { background-color: var(--accent); color: #fff; font-weight: 600; box-shadow: 0 4px 12px rgba(37, 99, 235, 0.3); }
+        .sidebar-badge { background: var(--danger); color: white; font-size: 11px; padding: 2px 8px; border-radius: 12px; margin-left: auto; font-weight: bold; }
+
+        /* ================= MAIN CONTENT & TOPBAR ================= */
+        .main-wrapper { flex: 1; display: flex; flex-direction: column; overflow: hidden; }
+        .topbar { height: 72px; background-color: var(--surface); border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; padding: 0 32px; z-index: 5; }
+        .topbar-title { font-size: 20px; font-weight: 700; color: var(--text-main); }
+        .user-profile { display: flex; align-items: center; gap: 16px; font-size: 14px; font-weight: 500; color: var(--text-muted); cursor: pointer; }
+        .avatar { width: 36px; height: 36px; background: var(--accent); color: #fff; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: bold; font-size: 14px; }
+        
+        .content-area { flex: 1; padding: 32px; overflow-y: auto; padding-bottom: 100px; }
+
+        .secao { display: none; animation: fadeIn 0.3s ease-in-out; }
+        .secao.active { display: block; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+
+        /* ================= CARDS & DASHBOARDS ================= */
+        .card { background: var(--surface); border-radius: var(--radius); padding: 24px; border: 1px solid var(--border); box-shadow: var(--shadow-sm); margin-bottom: 24px; }
+        .card-header { margin-top: 0; margin-bottom: 20px; font-size: 18px; color: var(--text-main); font-weight: 600; }
+        
+        .dashboard-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 24px; margin-bottom: 24px; }
+        .stat-card { display: flex; align-items: center; gap: 20px; padding: 24px; background: var(--surface); border-radius: var(--radius); border: 1px solid var(--border); box-shadow: var(--shadow-sm); cursor: pointer; transition: all 0.2s ease; }
+        .stat-card:hover { transform: translateY(-4px); border-color: var(--accent); box-shadow: var(--shadow-md); }
+        .stat-icon { width: 56px; height: 56px; border-radius: 14px; display: flex; align-items: center; justify-content: center; font-size: 24px; }
+        .stat-info h4 { margin: 0; font-size: 13px; color: var(--text-muted); font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px; }
+        .stat-info h2 { margin: 8px 0 0; font-size: 32px; color: var(--text-main); font-weight: 700; display: flex; align-items: baseline; gap: 8px;}
+        .stat-info small { font-size: 13px; font-weight: 500; color: var(--danger); }
+
+        /* ================= FILTROS E FORMS ================= */
+        .filter-bar { display: flex; gap: 16px; flex-wrap: wrap; align-items: flex-end; margin-bottom: 24px; background: #f8fafc; padding: 16px; border-radius: 10px; border: 1px solid var(--border); }
+        .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 20px; margin-bottom: 24px; }
+        .input-group { display: flex; flex-direction: column; gap: 8px; flex: 1; min-width: 150px; }
+        .input-group label { font-size: 13px; font-weight: 600; color: var(--text-muted); }
+        .input-group select, .input-group input { padding: 10px 14px; border: 1px solid #cbd5e1; border-radius: 8px; font-family: 'Inter', sans-serif; font-size: 14px; color: var(--text-main); background: #fff; transition: 0.2s; outline: none; box-sizing: border-box; width: 100%; }
+        .input-group select:focus, .input-group input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.15); }
+        
+        .btn { padding: 10px 18px; border-radius: 8px; font-size: 14px; font-weight: 600; border: none; cursor: pointer; transition: 0.2s; display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
+        .btn-primary { background: var(--accent); color: #fff; box-shadow: 0 2px 4px rgba(37, 99, 235, 0.2); }
+        .btn-primary:hover { background: var(--accent-hover); transform: translateY(-1px); }
+        .btn-success { background: var(--success); color: #fff; }
+        .btn-success:hover { background: #059669; }
+        .btn-outline { background: #fff; border: 1px solid #cbd5e1; color: var(--text-main); }
+        .btn-outline:hover { background: #f1f5f9; border-color: #94a3b8; }
+
+        /* ================= TABELAS MODERNAS E DROPDOWNS ================= */
+        .table-container { overflow: visible; border: 1px solid var(--border); border-radius: 10px; background: var(--surface); padding-bottom: 10px; }
+        table { width: 100%; border-collapse: collapse; font-size: 14px; background: var(--surface); }
+        th, td { padding: 16px; text-align: left; border-bottom: 1px solid var(--border); }
+        th { font-weight: 600; color: var(--text-muted); text-transform: uppercase; font-size: 12px; letter-spacing: 0.5px; background: #f8fafc; border-bottom: 2px solid var(--border); }
+        tr:last-child td { border-bottom: none; }
+        tr:hover td { background-color: #f8fafc; }
+        
+        .badge { padding: 6px 12px; border-radius: 20px; font-size: 12px; font-weight: 600; display: inline-flex; align-items: center; gap: 6px; }
+        .badge-success { background: #d1fae5; color: #047857; }
+        .badge-danger { background: #fee2e2; color: #b91c1c; }
+        .badge-warning { background: #fef3c7; color: #b45309; }
+        .badge-neutral { background: #f1f5f9; color: #475569; }
+
+        .dropdown { position: relative; display: inline-block; }
+        .dropbtn { background: #fff; border: 1px solid #cbd5e1; padding: 8px 14px; border-radius: 6px; cursor: pointer; color: var(--text-main); font-size: 13px; font-weight: 600; display: flex; align-items: center; gap: 6px; transition: 0.2s; }
+        .dropbtn:hover { background: #f8fafc; border-color: #94a3b8; }
+        .dropdown-content { display: none; position: absolute; right: 0; top: calc(100% + 5px); background-color: #ffffff; min-width: 260px; box-shadow: var(--shadow-lg); z-index: 9999; border-radius: 10px; border: 1px solid var(--border); padding: 8px 0; }
+        .dropdown:hover .dropdown-content { display: block; animation: fadeIn 0.2s; }
+        .dropdown-content a { color: var(--text-main); padding: 10px 20px; text-decoration: none; display: flex; align-items: center; gap: 10px; font-size: 14px; font-weight: 500; transition: 0.2s; }
+        .dropdown-content a:hover { background-color: #f8fafc; color: var(--accent); }
+        .dropdown-divider { height: 1px; background: var(--border); margin: 8px 0; }
+
+        /* ================= TELA ENTRADA MANUAL NF ================= */
+        .nf-section-title { font-size: 16px; font-weight: 700; color: var(--text-main); margin-top: 32px; margin-bottom: 20px; border-bottom: 1px solid var(--border); padding-bottom: 10px; }
+        .table-nf { border: 1px solid var(--border); border-radius: 8px; margin-bottom: 16px; overflow: hidden; }
+        .table-nf th { background: transparent; border-bottom: 1px solid var(--border); padding: 12px 16px; color: #64748b; font-size: 12px; }
+        .table-nf td { padding: 12px 16px; }
+        .table-nf input { padding: 10px 12px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 14px; width: 100%; box-sizing: border-box; }
+        .btn-trash { background: white; border: 1px solid #cbd5e1; color: var(--danger); padding: 10px; border-radius: 6px; cursor: pointer; display: flex; align-items: center; justify-content: center; width: 100%; transition: 0.2s; }
+        .btn-trash:hover { background: #fee2e2; border-color: var(--danger); }
+
+        /* ================= CHAT ================= */
+        .chat-layout { display: flex; height: calc(100vh - 180px); border: 1px solid var(--border); border-radius: 12px; overflow: hidden; background: #fff; box-shadow: var(--shadow-sm); }
+        .chat-sidebar { width: 320px; border-right: 1px solid var(--border); display: flex; flex-direction: column; background: #f8fafc; }
+        .chat-search { padding: 20px; border-bottom: 1px solid var(--border); }
+        .chat-search input { width: 100%; padding: 12px; border: 1px solid #cbd5e1; border-radius: 8px; outline: none; box-sizing: border-box; font-family: inherit; }
+        .chat-contacts { flex: 1; overflow-y: auto; }
+        .contact-item { padding: 16px 20px; border-bottom: 1px solid var(--border); cursor: pointer; display: flex; align-items: center; gap: 14px; transition: 0.2s; }
+        .contact-item:hover { background: #fff; }
+        .contact-item.active { background: #fff; border-left: 4px solid var(--accent); }
+        .contact-avatar { width: 44px; height: 44px; border-radius: 50%; background: #cbd5e1; display: flex; align-items: center; justify-content: center; font-weight: bold; color: #fff; font-size: 15px; }
+        .contact-info { flex: 1; overflow: hidden; }
+        .contact-info h5 { margin: 0 0 4px 0; font-size: 14px; color: var(--text-main); }
+        .contact-info p { margin: 0; font-size: 13px; color: var(--text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        
+        .chat-main { flex: 1; display: flex; flex-direction: column; background: #f1f5f9; }
+        .chat-header { padding: 16px 24px; background: #fff; border-bottom: 1px solid var(--border); display: flex; align-items: center; gap: 16px; font-weight: 600; }
+        .chat-messages { flex: 1; padding: 24px; overflow-y: auto; display: flex; flex-direction: column; gap: 16px; }
+        .msg-bubble { max-width: 65%; padding: 14px 18px; border-radius: 16px; font-size: 14px; line-height: 1.5; position: relative; box-shadow: var(--shadow-sm); }
+        .msg-received { background: #fff; align-self: flex-start; border-bottom-left-radius: 4px; color: var(--text-main); }
+        .msg-sent { background: var(--accent); align-self: flex-end; border-bottom-right-radius: 4px; color: #fff; }
+        .msg-time { display: block; font-size: 11px; opacity: 0.7; text-align: right; margin-top: 6px; }
+        
+        .chat-input-area { padding: 20px; background: #fff; display: flex; gap: 12px; align-items: center; border-top: 1px solid var(--border); }
+        .chat-input-area input { flex: 1; padding: 14px 20px; border: 1px solid #cbd5e1; border-radius: 24px; font-size: 14px; outline: none; font-family: inherit; }
+        .btn-send { background: var(--accent); color: #fff; border: none; width: 46px; height: 46px; border-radius: 50%; cursor: pointer; display: flex; align-items: center; justify-content: center; transition: 0.2s; }
+        .btn-send:hover { background: var(--accent-hover); transform: scale(1.05); }
+
+        /* ================= MODAIS ================= */
+        .modal-overlay { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(15, 23, 42, 0.5); z-index: 10000; align-items: center; justify-content: center; backdrop-filter: blur(4px); }
+        .modal-overlay.active { display: flex; }
+        .modal-content { background: var(--surface); border-radius: var(--radius); padding: 32px; width: 100%; max-width: 550px; position: relative; box-shadow: var(--shadow-lg); animation: scaleUp 0.3s ease; }
+        @keyframes scaleUp { from { transform: scale(0.95); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+        .modal-close { position: absolute; top: 20px; right: 24px; background: none; border: none; font-size: 28px; cursor: pointer; color: var(--text-muted); }
+    </style>
+</head>
+<body>
+
+    <!-- SIDEBAR -->
+    <aside class="sidebar">
+        <div class="sidebar-header">
+            📦 Painel PE
+        </div>
+        <ul class="sidebar-menu">
+            <li class="sidebar-item active" data-target="home" onclick="navegar('home')">🏠 Dashboard Central</li>
+            <li class="sidebar-item" data-target="recebimento" onclick="navegar('recebimento')">📥 Recebimento</li>
+            <li class="sidebar-item" data-target="picking" onclick="navegar('picking')">🛒 Em Atendimento</li>
+            <li class="sidebar-item" data-target="expedicao" onclick="navegar('expedicao')">🚚 Expedição</li>
+            <li class="sidebar-item" data-target="excecoes" onclick="navegar('excecoes')">⚠️ Exceções (Pendências)</li>
+            <li class="sidebar-item" data-target="notas" onclick="navegar('notas')">📄 Notas Fiscais (Entrada)</li>
+            <li class="sidebar-item" data-target="descartes" onclick="navegar('descartes')">🗑️ Descartes</li>
+            <li class="sidebar-item" data-target="nps" onclick="navegar('nps')">⭐ NPS</li>
+            <li class="sidebar-item" data-target="cadastro-bases" onclick="navegar('cadastro-bases')">⚙️ Cadastro de Bases</li>
+            <li class="sidebar-item" data-target="relatorios" style="margin-top: 15px; border-top: 1px solid rgba(255,255,255,0.05); padding-top: 15px;" onclick="navegar('relatorios')">📊 Relatórios</li>
+            <li class="sidebar-item" data-target="chat" onclick="navegar('chat')">💬 Chat <span class="sidebar-badge">2</span></li>
+        </ul>
+    </aside>
+
+    <!-- CONTEÚDO PRINCIPAL -->
+    <div class="main-wrapper">
+        <header class="topbar">
+            <div class="topbar-title" id="page-title">Dashboard Central de Pendências</div>
+            <div class="user-profile">
+                <span>🔔 Notificações</span>
+                <div class="avatar">TT</div>
+                <span>Gestor Mestre</span>
+            </div>
+        </header>
+
+        <div class="content-area">
+
+            <!-- SEÇÃO: HOME -->
+            <div id="home" class="secao active">
+                <div class="dashboard-grid">
+                    <div class="stat-card" onclick="navegar('expedicao')">
+                        <div class="stat-icon" style="background: #fee2e2; color: #ef4444;">🛑</div>
+                        <div class="stat-info"><h4>Risco de Cancelamento</h4><h2>12 <small>(Faltam 2 dias)</small></h2></div>
+                    </div>
+                    <div class="stat-card" onclick="navegar('excecoes')">
+                        <div class="stat-icon" style="background: #fef3c7; color: #f59e0b;">⚠️</div>
+                        <div class="stat-info"><h4>Exceções Pendentes</h4><h2>08 <small>Bases aguardando</small></h2></div>
+                    </div>
+                    <div class="stat-card" onclick="navegar('notas')">
+                        <div class="stat-icon" style="background: #e0e7ff; color: #3b82f6;">📄</div>
+                        <div class="stat-info"><h4>Validação de NF</h4><h2>05 <small>Entradas Manuais Pendentes</small></h2></div>
+                    </div>
+                </div>
+                
+                <div class="card">
+                    <h3 class="card-header">Atividade Recente das Bases</h3>
+                    <div class="table-container">
+                        <table>
+                            <thead>
+                                <tr><th>Base</th><th>Cliente</th><th>Ação Registrada</th><th>Data da Ação</th><th>Status</th></tr>
+                            </thead>
+                            <tbody>
+                                <tr><td>BASE PAIM</td><td>Cliente HAL</td><td>Confirmação de Retirada (Pedido #8500)</td><td>Hoje, 10:45</td><td><span class="badge badge-success">Concluído</span></td></tr>
+                                <tr><td>OPL RECIFE</td><td>Cliente Misto</td><td>Registro de Exceção (Falta SKU)</td><td>Hoje, 10:30</td><td><span class="badge badge-warning">Atenção</span></td></tr>
+                                <tr><td>BASE SÃO PAULO</td><td>Cliente COT</td><td>Upload de XML da Nota Fiscal</td><td>Hoje, 09:15</td><td><span class="badge badge-neutral">Aguardando</span></td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- SEÇÃO: RECEBIMENTO -->
+            <div id="recebimento" class="secao">
+                <div class="card">
+                    <h3 class="card-header">Controle de Recebimento</h3>
+                    <div class="filter-bar">
+                        <div class="input-group"><label>Cliente</label><select><option>Todos</option><option>HAL</option><option>COT</option><option>Misto</option></select></div>
+                        <div class="input-group"><label>Base</label><select><option>Todas as Bases</option><option>BASE PAIM</option><option>OPL RECIFE</option><option>BASE SÃO PAULO</option></select></div>
+                        <div class="input-group"><label>Período</label><input type="date"></div>
+                        <div class="input-group"><label>Status</label><select><option>Todos</option></select></div>
+                        <div style="display: flex; gap: 10px;"><button class="btn btn-primary">🔍 Filtrar</button></div>
+                    </div>
+
+                    <div class="table-container">
+                        <table>
+                            <thead>
+                                <tr><th>NF / Pedido</th><th>Cliente</th><th>Base</th><th>Data da Ação</th><th>Previsão</th><th>Status</th><th style="text-align: right;">Ações</th></tr>
+                            </thead>
+                            <tbody>
+                                <tr>
+                                    <td><strong>#10452</strong></td><td>Cliente HAL</td><td>BASE PAIM</td><td>Hoje, 08:30</td><td>12/07/2026</td>
+                                    <td><span class="badge badge-warning">● Pendente de conferir</span></td>
+                                    <td style="text-align: right;">
+                                        <div class="dropdown">
+                                            <button class="dropbtn">⋮ Ações</button>
+                                            <div class="dropdown-content" style="text-align: left;">
+                                                <a href="#">👁️ Ver itens da NF</a>
+                                                <a href="#">📋 Ver Log</a>
+                                                <div class="dropdown-divider"></div>
+                                                <a href="#">↩️ Estornar recebimento de NF</a>
+                                                <a href="#" style="color: var(--danger);">⬇️ Baixar entrada NF sem gerar saldo</a>
+                                            </div>
+                                        </div>
+                                    </td>
+                                </tr>
+                                <tr>
+                                    <td><strong>#10453</strong></td><td>Cliente COT</td><td>OPL RECIFE</td><td>Ontem, 16:20</td><td>11/07/2026</td>
+                                    <td><span class="badge badge-neutral">● Pendente de recebimento</span></td>
+                                    <td style="text-align: right;">
+                                        <div class="dropdown">
+                                            <button class="dropbtn">⋮ Ações</button>
+                                            <div class="dropdown-content" style="text-align: left;">
+                                                <a href="#">👁️ Ver itens da NF</a>
+                                                <a href="#">📋 Ver Log</a>
+                                                <div class="dropdown-divider"></div>
+                                                <a href="#">↩️ Estornar recebimento de NF</a>
+                                                <a href="#" style="color: var(--danger);">⬇️ Baixar entrada NF sem gerar saldo</a>
+                                            </div>
+                                        </div>
+                                    </td>
+                                </tr>
+                                <tr>
+                                    <td><strong>#10454</strong></td><td>Cliente Misto</td><td>BASE SÃO PAULO</td><td>10/07/2026, 14:00</td><td>10/07/2026</td>
+                                    <td><span class="badge badge-success">● Recebido e armazenado</span></td>
+                                    <td style="text-align: right;">
+                                        <div class="dropdown">
+                                            <button class="dropbtn">⋮ Ações</button>
+                                            <div class="dropdown-content" style="text-align: left;">
+                                                <a href="#">👁️ Ver itens da NF</a>
+                                                <a href="#">📋 Ver Log</a>
+                                            </div>
+                                        </div>
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- SEÇÃO: PICKING (Em Atendimento) -->
+            <div id="picking" class="secao">
+                <div class="card">
+                    <h3 class="card-header">Pedidos em Atendimento</h3>
+                    <div class="filter-bar">
+                        <div class="input-group"><label>Cliente</label><select><option>Todos</option><option>HAL</option><option>COT</option><option>Misto</option></select></div>
+                        <div class="input-group"><label>Base</label><select><option>Todas as Bases</option><option>BASE PAIM</option><option>OPL RECIFE</option><option>BASE SÃO PAULO</option></select></div>
+                        <div class="input-group"><label>Período</label><input type="date"></div>
+                        <div class="input-group"><label>Status</label><select><option>Todos</option></select></div>
+                        <div style="display: flex; gap: 10px;"><button class="btn btn-primary">🔍 Filtrar</button></div>
+                    </div>
+
+                    <div class="table-container">
+                        <table>
+                            <thead>
+                                <tr><th>Pedido</th><th>Cliente</th><th>Base Responsável</th><th>Data da Ação</th><th>Status</th><th style="text-align: right;">Ações</th></tr>
+                            </thead>
+                            <tbody>
+                                <tr>
+                                    <td><strong>#8821</strong></td><td>Cliente HAL</td><td>BASE PAIM</td><td>Hoje, 09:15</td>
+                                    <td><span class="badge badge-warning">● Pendente de atendimento</span></td>
+                                    <td style="text-align: right;">
+                                        <div class="dropdown">
+                                            <button class="dropbtn">⋮ Ações</button>
+                                            <div class="dropdown-content" style="text-align: left;">
+                                                <a href="#">👁️ Ver itens do pedido</a>
+                                                <a href="#">✏️ Alterar pedido</a>
+                                                <a href="#">🔄 Alterar modal</a>
+                                                <div class="dropdown-divider"></div>
+                                                <a href="#">💲 Informar valor custo descarte</a>
+                                                <a href="#">↩️ Estornar cancelamento</a>
+                                                <a href="#" style="color: var(--danger);">🚫 Cancelar pedido</a>
+                                            </div>
+                                        </div>
+                                    </td>
+                                </tr>
+                                <tr>
+                                    <td><strong>#8822</strong></td><td>Cliente COT</td><td>OPL RECIFE</td><td>Ontem, 11:30</td>
+                                    <td><span class="badge badge-danger">● Com ocorrência</span></td>
+                                    <td style="text-align: right;">
+                                        <div class="dropdown">
+                                            <button class="dropbtn">⋮ Ações</button>
+                                            <div class="dropdown-content" style="text-align: left;">
+                                                <a href="#">👁️ Ver itens do pedido</a>
+                                                <a href="#">✏️ Alterar pedido</a>
+                                                <a href="#">🔄 Alterar modal</a>
+                                                <div class="dropdown-divider"></div>
+                                                <a href="#">↩️ Estornar cancelamento</a>
+                                                <a href="#" style="color: var(--danger);">🚫 Cancelar pedido</a>
+                                            </div>
+                                        </div>
+                                    </td>
+                                </tr>
+                                <tr>
+                                    <td><strong>#8823</strong></td><td>Cliente Misto</td><td>BASE SÃO PAULO</td><td>10/07/2026, 15:45</td>
+                                    <td><span class="badge badge-neutral">● Aguardando NF</span></td>
+                                    <td style="text-align: right;">
+                                        <div class="dropdown">
+                                            <button class="dropbtn">⋮ Ações</button>
+                                            <div class="dropdown-content" style="text-align: left;">
+                                                <a href="#">👁️ Ver itens do pedido</a>
+                                            </div>
+                                        </div>
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- SEÇÃO: EXPEDIÇÃO -->
+            <div id="expedicao" class="secao">
+                <div class="card">
+                    <h3 class="card-header">Monitoramento de Expedição</h3>
+                    <div class="filter-bar">
+                        <div class="input-group"><label>Cliente</label><select><option>Todos</option><option>HAL</option><option>COT</option><option>Misto</option></select></div>
+                        <div class="input-group"><label>Base</label><select><option>Todas as Bases</option><option>BASE PAIM</option><option>OPL RECIFE</option><option>BASE SÃO PAULO</option></select></div>
+                        <div class="input-group"><label>Período</label><input type="date"></div>
+                        <div class="input-group"><label>Status</label><select><option>Todos</option></select></div>
+                        <div style="display: flex; gap: 10px;"><button class="btn btn-primary">🔍 Filtrar</button></div>
+                    </div>
+
+                    <div class="table-container">
+                        <table>
+                            <thead>
+                                <tr><th>Pedido</th><th>Cliente</th><th>Base Local</th><th>Data da Ação</th><th>Transporte/Modal</th><th>Status</th><th style="text-align: right;">Ações</th></tr>
+                            </thead>
+                            <tbody>
+                                <tr>
+                                    <td><strong>#8500</strong></td><td>Cliente COT</td><td>OPL RECIFE</td><td>Hoje, 10:45</td><td>Retirada Balcão</td>
+                                    <td><span class="badge badge-warning">● Aguardando expedição</span></td>
+                                    <td style="text-align: right;">
+                                        <div class="dropdown">
+                                            <button class="dropbtn">⋮ Ações</button>
+                                            <div class="dropdown-content" style="text-align: left;">
+                                                <a href="#">👁️ Ver itens do pedido</a>
+                                                <a href="#">✏️ Alterar pedido</a>
+                                                <a href="#">🔄 Alterar modal</a>
+                                                <div class="dropdown-divider"></div>
+                                                <a href="#">💲 Informar valor custo descarte</a>
+                                                <a href="#">↩️ Estornar cancelamento</a>
+                                                <a href="#" style="color: var(--danger);">🚫 Cancelar pedido</a>
+                                            </div>
+                                        </div>
+                                    </td>
+                                </tr>
+                                <tr>
+                                    <td><strong>#8501</strong></td><td>Cliente HAL</td><td>BASE PAIM</td><td>Hoje, 08:10</td><td>Motoboy</td>
+                                    <td><span class="badge badge-success">● Expedido</span></td>
+                                    <td style="text-align: right;">
+                                        <div class="dropdown">
+                                            <button class="dropbtn">⋮ Ações</button>
+                                            <div class="dropdown-content" style="text-align: left;">
+                                                <a href="#">👁️ Ver itens do pedido</a>
+                                                <a href="#">📋 Ver Log</a>
+                                            </div>
+                                        </div>
+                                    </td>
+                                </tr>
+                                <tr style="background-color: #fef2f2;">
+                                    <td><strike>#8499</strike></td><td>Cliente Misto</td><td>BASE SÃO PAULO</td><td>Ontem, 14:00</td><td>Correios</td>
+                                    <td><span class="badge badge-danger">● Cancelado</span></td>
+                                    <td style="text-align: right;">
+                                        <div class="dropdown">
+                                            <button class="dropbtn">⋮ Ações</button>
+                                            <div class="dropdown-content" style="text-align: left;">
+                                                <a href="#">👁️ Ver itens do pedido</a>
+                                                <a href="#">↩️ Estornar cancelamento</a>
+                                            </div>
+                                        </div>
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- SEÇÃO: EXCEÇÕES -->
+            <div id="excecoes" class="secao">
+                <div class="card">
+                    <h3 class="card-header">Lista de Exceções Pendentes por Base</h3>
+                    <div class="table-container">
+                        <table>
+                            <thead>
+                                <tr><th>ID Exceção</th><th>Cliente</th><th>Base Relatora</th><th>Data da Ação</th><th>Motivo</th><th>Status</th><th>Ação</th></tr>
+                            </thead>
+                            <tbody>
+                                <tr>
+                                    <td><strong>#EXC-889</strong></td><td>Cliente HAL</td><td>BASE PAIM</td><td>Hoje, 09:10</td><td>Sobras: Item não listado na nota</td>
+                                    <td><span class="badge badge-warning">Aguardando Matriz</span></td>
+                                    <td><button class="btn btn-primary" onclick="abrirModalSKU()" style="padding: 6px 14px; font-size: 13px;">Tratar Exceção</button></td>
+                                </tr>
+                                <tr>
+                                    <td><strong>#EXC-890</strong></td><td>Cliente COT</td><td>OPL RECIFE</td><td>Ontem, 10:30</td><td>Etiqueta ilegível / Avaria no lote</td>
+                                    <td><span class="badge badge-warning">Aguardando Matriz</span></td>
+                                    <td><button class="btn btn-primary" style="padding: 6px 14px; font-size: 13px;">Tratar Exceção</button></td>
+                                </tr>
+                                <tr>
+                                    <td><strong>#EXC-891</strong></td><td>Cliente Misto</td><td>BASE SÃO PAULO</td><td>08/07/2026, 14:15</td><td>Divergência de Estoque (FIFO)</td>
+                                    <td><span class="badge badge-danger">Atenção Prioritária</span></td>
+                                    <td><button class="btn btn-primary" style="padding: 6px 14px; font-size: 13px;">Analisar Quebra</button></td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- SEÇÃO: NOTAS FISCAIS -->
+            <div id="notas" class="secao">
+                
+                <div class="card" style="margin-bottom: 24px;">
+                    <h3 class="card-header">Validação Fiscal (XMLs das Bases)</h3>
+                    <div class="table-container">
+                        <table>
+                            <thead>
+                                <tr><th>Pedido Origem</th><th>Cliente</th><th>Base Remetente</th><th>Data da Ação</th><th>Status</th><th style="text-align: right;">Ação</th></tr>
+                            </thead>
+                            <tbody>
+                                <tr>
+                                    <td>#8815</td><td>Cliente Misto</td><td>BASE PAIM</td><td>Hoje, 09:10</td>
+                                    <td><span class="badge badge-warning">Aguardando Validação</span></td>
+                                    <td style="text-align: right;">
+                                        <button class="btn btn-outline" style="padding: 4px 10px; font-size: 11px; color: var(--success); border-color: var(--success);">✅ Aprovar</button>
+                                        <button class="btn btn-outline" style="padding: 4px 10px; font-size: 11px; color: var(--danger); border-color: var(--danger);">❌ Recusar</button>
+                                    </td>
+                                </tr>
+                                <tr>
+                                    <td>#8811</td><td>Cliente COT</td><td>OPL RECIFE</td><td>Ontem, 16:20</td>
+                                    <td><span class="badge badge-danger">Recusada</span></td>
+                                    <td style="text-align: right;"><span style="font-size: 12px; color: var(--text-muted);">Aguardando Base</span></td>
+                                </tr>
+                                <tr>
+                                    <td>#8810</td><td>Cliente HAL</td><td>BASE SÃO PAULO</td><td>Ontem, 11:00</td>
+                                    <td><span class="badge badge-success">Aprovada</span></td>
+                                    <td style="text-align: right;"><span style="font-size: 12px; color: var(--text-muted);">Concluído</span></td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <h3 class="card-header" style="color: var(--accent); margin-bottom: 5px; font-size: 20px;">Digitação Manual de Nota Fiscal</h3>
+                    <p style="color: var(--text-muted); font-size: 14px; margin-bottom: 30px;">Utilize este formulário para dar entrada na NF manualmente quando a integração via XML falhar.</p>
+                    
+                    <h4 class="nf-section-title">1. Dados do Cabeçalho da NF</h4>
+                    
+                    <div class="form-grid" style="grid-template-columns: repeat(3, 1fr);">
+                        <div class="input-group">
+                            <label>CNPJ do Emitente</label>
+                            <input type="text" placeholder="00.000.000/0000-00">
+                        </div>
+                        <div class="input-group">
+                            <label>Inscrição Estadual (IE)</label>
+                            <input type="text" placeholder="Ex: 123.456.789.123">
+                        </div>
+                        <div class="input-group">
+                            <label>Razão Social</label>
+                            <input type="text" placeholder="Nome da empresa emitente...">
+                        </div>
+                    </div>
+
+                    <div class="form-grid" style="grid-template-columns: repeat(4, 1fr);">
+                        <div class="input-group">
+                            <label>Número da NF</label>
+                            <input type="text" placeholder="Ex: 10452">
+                        </div>
+                        <div class="input-group">
+                            <label>Série</label>
+                            <input type="text" placeholder="Ex: 1">
+                        </div>
+                        <div class="input-group">
+                            <label>Data de Emissão</label>
+                            <input type="date">
+                        </div>
+                        <div class="input-group">
+                            <label>Base de Destino</label>
+                            <select><option>Selecione...</option><option>BASE PAIM</option><option>OPL RECIFE</option></select>
+                        </div>
+                    </div>
+
+                    <h4 class="nf-section-title">2. Itens da Nota Fiscal</h4>
+                    
+                    <div class="table-nf">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th style="width: 20%;">CÓDIGO SKU</th>
+                                    <th style="width: 40%;">DESCRIÇÃO DO PRODUTO</th>
+                                    <th style="width: 10%;">QTD</th>
+                                    <th style="width: 15%;">VALOR UNIT. (R$)</th>
+                                    <th style="width: 10%;">ICMS / IPI (%)</th>
+                                    <th style="width: 5%; text-align: center;">AÇÃO</th>
+                                </tr>
+                            </thead>
+                            <tbody id="tabela-itens-nf">
+                                <tr>
+                                    <td><input type="text" placeholder="Bipar SKU"></td>
+                                    <td><input type="text" placeholder="Descrição..."></td>
+                                    <td><input type="number" value="1"></td>
+                                    <td><input type="text" placeholder="0,00"></td>
+                                    <td><input type="text" placeholder="18 / 5"></td>
+                                    <td><button class="btn-trash" onclick="this.closest('tr').remove()" title="Remover linha">🗑️</button></td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                    
+                    <button class="btn btn-outline" style="font-size: 13px; font-weight: 700; padding: 10px 20px; border-color: #cbd5e1; color: var(--text-main);" onclick="adicionarLinhaNF()">+ Adicionar Item</button>
+
+                    <div style="display: flex; gap: 16px; justify-content: flex-end; margin-top: 40px; padding-top: 24px; border-top: 1px solid var(--border);">
+                        <button class="btn btn-outline" style="padding: 12px 24px;">Cancelar</button>
+                        <button class="btn btn-primary" style="padding: 12px 24px;" onclick="alert('Nota Fiscal processada com sucesso!')">💾 Processar e Salvar Nota Fiscal</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- SEÇÃO: DESCARTES -->
+            <div id="descartes" class="secao">
+                <div class="card">
+                    <h3 class="card-header">Auditoria de Descartes</h3>
+                    <div class="table-container">
+                        <table>
+                            <thead>
+                                <tr><th>ID Descarte</th><th>Cliente</th><th>Base Operadora</th><th>Data da Ação</th><th>Evidências (App)</th><th style="text-align: right;">Laudo</th></tr>
+                            </thead>
+                            <tbody>
+                                <tr>
+                                    <td><strong>#DESC-8802</strong></td><td>Cliente Misto</td><td>BASE PAIM</td><td>Hoje, 10:20</td>
+                                    <td><span class="badge badge-success">2 Fotos Anexadas</span></td>
+                                    <td style="text-align: right;"><button class="btn btn-primary" style="padding: 6px 12px; font-size: 12px;">📄 Gerar PDF</button></td>
+                                </tr>
+                                <tr>
+                                    <td><strong>#DESC-8801</strong></td><td>Cliente HAL</td><td>OPL RECIFE</td><td>Ontem, 14:00</td>
+                                    <td><span class="badge badge-success">3 Fotos Anexadas</span></td>
+                                    <td style="text-align: right;"><button class="btn btn-primary" style="padding: 6px 12px; font-size: 12px;">📄 Gerar PDF</button></td>
+                                </tr>
+                                <tr>
+                                    <td><strong>#DESC-8799</strong></td><td>Cliente COT</td><td>BASE SÃO PAULO</td><td>08/07/2026, 09:30</td>
+                                    <td><span class="badge badge-warning">Aguardando Fotos</span></td>
+                                    <td style="text-align: right;"><button class="btn btn-outline" disabled style="padding: 6px 12px; font-size: 12px;">📄 Indisponível</button></td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- SEÇÃO: NPS -->
+            <div id="nps" class="secao">
+                <div class="card">
+                    <h3 class="card-header">Dashboard NPS (Avaliações das Bases)</h3>
+                    <div class="table-container">
+                        <table>
+                            <thead>
+                                <tr><th>Base Operacional</th><th>Nota Média (0 a 5)</th><th>Total de Avaliações</th><th>Status de Qualidade</th></tr>
+                            </thead>
+                            <tbody>
+                                <tr>
+                                    <td><strong>BASE PAIM</strong></td><td>4.9 ⭐</td><td>234 Avaliações</td>
+                                    <td><span class="badge badge-success">Excelente</span></td>
+                                </tr>
+                                <tr>
+                                    <td><strong>OPL RECIFE</strong></td><td>4.6 ⭐</td><td>189 Avaliações</td>
+                                    <td><span class="badge badge-success">Ótimo</span></td>
+                                </tr>
+                                <tr>
+                                    <td><strong>BASE SÃO PAULO</strong></td><td>3.8 ⭐</td><td>410 Avaliações</td>
+                                    <td><span class="badge badge-warning">Requer Atenção</span></td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- SEÇÃO: CADASTRO -->
+            <div id="cadastro-bases" class="secao">
+                <div class="card">
+                    <h3 class="card-header">Gestão de Bases</h3>
+                    <div class="table-container">
+                        <table>
+                            <thead>
+                                <tr><th>Nome da Base</th><th>Horário de Funcionamento</th><th>Trabalha Feriados?</th><th>Status Sistêmico</th><th>Ações</th></tr>
+                            </thead>
+                            <tbody>
+                                <tr>
+                                    <td><strong>BASE PAIM</strong></td><td>Seg a Sex: 08:00 - 18:00</td><td><span class="badge badge-danger">Não</span></td>
+                                    <td><span class="badge badge-success">● Online</span></td><td><button class="btn btn-outline" style="padding: 6px 12px; font-size: 12px;">Editar</button></td>
+                                </tr>
+                                <tr>
+                                    <td><strong>OPL RECIFE</strong></td><td>Seg a Dom: 24 Horas</td><td><span class="badge badge-success">Sim</span></td>
+                                    <td><span class="badge badge-success">● Online</span></td><td><button class="btn btn-outline" style="padding: 6px 12px; font-size: 12px;">Editar</button></td>
+                                </tr>
+                                <tr>
+                                    <td><strong>BASE SÃO PAULO</strong></td><td>Seg a Sex: 08:00 - 18:00</td><td><span class="badge badge-danger">Não</span></td>
+                                    <td><span class="badge badge-neutral">○ Manutenção</span></td><td><button class="btn btn-outline" style="padding: 6px 12px; font-size: 12px;">Editar</button></td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- SEÇÃO: RELATÓRIOS -->
+            <div id="relatorios" class="secao">
+                <div class="card">
+                    <h3 class="card-header">Exportar Relatórios Gerenciais</h3>
+                    <p style="color: var(--text-muted); font-size: 14px; margin-bottom: 20px;">Selecione os filtros abaixo para gerar as extrações em formato Excel.</p>
+                    
+                    <div class="form-grid" style="grid-template-columns: repeat(4, 1fr);">
+                        <div class="input-group">
+                            <label>Cliente</label>
+                            <select><option>Todos os Clientes</option><option>Cliente HAL</option><option>Cliente COT</option></select>
+                        </div>
+                        <div class="input-group">
+                            <label>Base</label>
+                            <select><option>Todas as Bases</option><option>BASE PAIM</option><option>OPL RECIFE</option><option>BASE SÃO PAULO</option></select>
+                        </div>
+                        <div class="input-group">
+                            <label>Período</label>
+                            <input type="month">
+                        </div>
+                        <div class="input-group">
+                            <label>Tipo de Relatório</label>
+                            <select id="tipo-relatorio">
+                                <option>Relatório de Aging</option>
+                                <option>Relatório de Entradas (Inbound)</option>
+                                <option>Relatório de Saídas (Outbound)</option>
+                            </select>
+                        </div>
+                    </div>
+                    
+                    <div style="border-top: 1px solid var(--border); padding-top: 20px; display: flex; justify-content: flex-end;">
+                        <button class="btn btn-success" style="padding: 12px 24px; font-size: 15px;" onclick="alert('Iniciando o download do relatório em formato .xlsx...')">📊 Baixar em Excel</button>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <h3 class="card-header">Histórico de Extrações Recentes</h3>
+                    <div class="table-container">
+                        <table>
+                            <thead>
+                                <tr><th>Relatório</th><th>Filtros Aplicados</th><th>Data da Extração</th><th>Usuário</th></tr>
+                            </thead>
+                            <tbody>
+                                <tr><td><strong>Aging de Estoque</strong></td><td>Cliente HAL, BASE PAIM</td><td>Hoje, 08:30</td><td>Gestor Mestre</td></tr>
+                                <tr><td><strong>Relatório de Entradas</strong></td><td>Todos, Mês Atual</td><td>Ontem, 17:45</td><td>Analista Logístico</td></tr>
+                                <tr><td><strong>Relatório de Saídas</strong></td><td>Cliente COT, OPL RECIFE</td><td>10/07/2026, 14:20</td><td>Gestor Mestre</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- SEÇÃO: CHAT -->
+            <div id="chat" class="secao">
+                <div class="chat-layout">
+                    <div class="chat-sidebar">
+                        <div class="chat-search"><input type="text" placeholder="Buscar contato..."></div>
+                        <div class="chat-contacts">
+                            <div class="contact-item active" onclick="trocarChat(this, 'BASE PAIM', 'PM', '#10b981')">
+                                <div class="contact-avatar" style="background: #10b981;">PM</div>
+                                <div class="contact-info"><h5>BASE PAIM</h5><p>Sobre a divergência no lote...</p></div>
+                                <span class="sidebar-badge">2</span>
+                            </div>
+                            <div class="contact-item" onclick="trocarChat(this, 'OPL RECIFE', 'RC', '#f59e0b')">
+                                <div class="contact-avatar" style="background: #f59e0b;">RC</div>
+                                <div class="contact-info"><h5>OPL RECIFE</h5><p>Temos uma dúvida no descarte.</p></div>
+                            </div>
+                            <div class="contact-item" onclick="trocarChat(this, 'BASE SÃO PAULO', 'SP', '#2563eb')">
+                                <div class="contact-avatar" style="background: #2563eb;">SP</div>
+                                <div class="contact-info"><h5>BASE SÃO PAULO</h5><p>Lote recebido com sucesso.</p></div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="chat-main">
+                        <div class="chat-header">
+                            <div class="contact-avatar" id="chat-header-avatar" style="background: #10b981; width: 40px; height: 40px; font-size: 14px;">PM</div>
+                            <div>
+                                <div style="font-size: 16px; font-weight: 700; color: var(--text-main);" id="chat-header-nome">BASE PAIM</div>
+                                <div style="font-size: 13px; color: var(--success); font-weight: 500;">● Online no App</div>
+                            </div>
+                        </div>
+                        <div class="chat-messages">
+                            <div class="msg-bubble msg-received">Bom dia, o lote da NF 10452 chegou, mas não identificamos o SKU do item "Caderno Azul".<span class="msg-time">09:15</span></div>
+                            <div class="msg-bubble msg-sent">Bom dia! Já avaliamos a foto que enviaram. O SKU correto é SKU-X99. Podem seguir com a entrada.<span class="msg-time">09:20</span></div>
+                        </div>
+                        <div class="chat-input-area">
+                            <button style="background:none; border:none; font-size: 22px; cursor:pointer; color: #64748b;">📎</button>
+                            <input type="text" placeholder="Digite uma mensagem para a base...">
+                            <button class="btn-send" onclick="alert('Enviado!')">➤</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+    <!-- MODAL DE EXCEÇÃO -->
+    <div class="modal-overlay" id="modal-sku">
+        <div class="modal-content">
+            <button class="modal-close" onclick="fecharModalSKU()">×</button>
+            <h2 style="margin-top: 0; font-size: 20px; color: var(--text-main);">Identificar Item Sem Nota</h2>
+            <p style="color: var(--text-muted); font-size: 14px; margin-bottom: 20px;">A BASE PAIM relatou um item físico a mais e solicita a identificação do SKU para dar entrada.</p>
+            
+            <div style="background: #f1f5f9; padding: 16px; border-radius: 8px; border: 1px dashed #cbd5e1; margin-bottom: 20px;">
+                <div style="display: flex; gap: 16px; align-items: flex-start;">
+                    <div style="width: 100px; height: 100px; background: #e2e8f0; border-radius: 8px; display: flex; align-items: center; justify-content: center; font-size: 30px; border: 1px solid #cbd5e1;">📷</div>
+                    
+                    <div style="flex: 1; font-size: 13px;">
+                        <p style="margin: 0 0 5px 0;"><strong>Cliente:</strong> HAL</p>
+                        <p style="margin: 0 0 5px 0;"><strong>NF Recebida:</strong> #10452</p>
+                        <p style="margin: 0; color: var(--text-muted);"><strong>Obs da Base:</strong> "Encontramos esta caixa térmica avulsa no palete, não consta na relação da nota. Aguardo SKU para dar entrada na sobra."</p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="input-group" style="margin-bottom: 24px;">
+                <label>Informe o SKU Correto para a Base</label>
+                <input type="text" placeholder="Ex: SKU-X99" value="SKU-CAIXA-01">
+            </div>
+            <button class="btn btn-primary" style="width: 100%; font-size: 15px; padding: 14px;" onclick="alert('SKU atrelado com sucesso! A base foi notificada para prosseguir com a entrada.'); fecharModalSKU();">Confirmar e Enviar para Base</button>
+        </div>
+    </div>
+
+    <script>
+        // Navegação Sidebar
+        function navegar(idSecao) {
+            document.querySelectorAll('.sidebar-item').forEach(el => el.classList.remove('active'));
+            const menuAtivo = document.querySelector(`.sidebar-item[data-target="${idSecao}"]`);
+            if (menuAtivo) menuAtivo.classList.add('active');
+
+            document.querySelectorAll('.secao').forEach(el => el.classList.remove('active'));
+            document.getElementById(idSecao).classList.add('active');
+
+            const nomes = {
+                'home': 'Dashboard Central de Pendências',
+                'recebimento': 'Recebimento',
+                'picking': 'Em Atendimento',
+                'expedicao': 'Expedição',
+                'excecoes': 'Exceções (Pendências)',
+                'notas': 'Entrada Manual e Notas Fiscais',
+                'descartes': 'Descartes',
+                'nps': 'Dashboard de NPS',
+                'cadastro-bases': 'Cadastro de Bases',
+                'relatorios': 'Relatórios Gerenciais',
+                'chat': 'Chat Operacional'
+            };
+            document.getElementById('page-title').innerText = nomes[idSecao];
+        }
+
+        // Adicionar Linha NF
+        function adicionarLinhaNF() {
+            const tbody = document.getElementById('tabela-itens-nf');
+            const tr = document.createElement('tr');
+            tr.innerHTML = `
+                <td><input type="text" placeholder="Bipar SKU"></td>
+                <td><input type="text" placeholder="Descrição..."></td>
+                <td><input type="number" value="1"></td>
+                <td><input type="text" placeholder="0,00"></td>
+                <td><input type="text" placeholder="18 / 5"></td>
+                <td><button class="btn-trash" onclick="this.closest('tr').remove()" title="Remover linha">🗑️</button></td>
+            `;
+            tbody.appendChild(tr);
+        }
+
+        // Modal
+        function abrirModalSKU() { document.getElementById('modal-sku').classList.add('active'); }
+        function fecharModalSKU() { document.getElementById('modal-sku').classList.remove('active'); }
+
+        // Simulação Chat
+        function trocarChat(elemento, nome, iniciais, cor) {
+            document.querySelectorAll('.contact-item').forEach(el => el.classList.remove('active'));
+            elemento.classList.add('active');
+            document.getElementById('chat-header-nome').innerText = nome;
+            
+            const avatar = document.getElementById('chat-header-avatar');
+            avatar.innerText = iniciais;
+            avatar.style.background = cor;
+        }
+    </script>
+</body>
+</html>
